@@ -4,6 +4,14 @@ const API = "https://api.thedogapi.com/v1/breeds";
 const DEFAULT_KEY = "live_DvZCsKe0Q5usNJlI7ysph9IKonhRIFPdbv75TQ9uC9APv5MXMbC1hpo08NtZlR3e";
 const keyGet = () => localStorage.getItem("dog_api_key") || DEFAULT_KEY;
 let loading = true, loadError = "";
+// Perros que aparecen la primera vez que alguien abre la app (cada navegador guarda sus datos aparte).
+// "breed" es parte del nombre de la raza. Pega aquí lo que copies con el botón "Copiar perros (JSON)".
+const DEFAULT_DOGS = [
+  { name: "Luna", breed: "Labrador", age: 2, desc: "Cariñosa y juguetona, ideal para familias." },
+  { name: "Max", breed: "German Shepherd", age: 4, desc: "Leal y protector, necesita ejercicio diario." },
+  { name: "Rocky", breed: "Beagle", age: 3, desc: "Curioso y amigable, le encanta pasear." },
+  { name: "Bella", breed: "Golden Retriever", age: 1, desc: "Dulce y obediente, perfecta para primerizos." }
+];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const db = {
@@ -25,7 +33,7 @@ const isAdmin = () => session?.role === "admin";
 const img = b => b?.image?.url || (b?.reference_image_id ? `https://cdn2.thedogapi.com/images/${b.reference_image_id}.jpg` : "");
 const breedById = id => breeds.find(b => String(b.id) === String(id));
 
-/* Navegación con control de acceso por rol */
+/*Navegación con control de acceso por rol */
 function show(view) {
   if (!session) view = "auth";
   else if (!VIEWS[session.role].some(v => v[0] === view)) view = "catalog";
@@ -39,7 +47,7 @@ function show(view) {
   ({ catalog: drawCatalog, adopt: drawDogs, survey: drawSurveyLast, mine: drawMine, users: drawUsers, requests: drawReq })[view]?.();
 }
 
-/*  Autenticación */
+/* Autenticación */
 $("#t-login").addEventListener("submit", async e => {
   e.preventDefault();
   const u = db.get("users", []).find(x => x.email === $("#le").value.trim().toLowerCase());
@@ -58,7 +66,7 @@ $("#t-reg").addEventListener("submit", async e => {
 });
 $("#logout").addEventListener("click", () => { sessionStorage.removeItem("session"); session = null; show("auth"); });
 
-/* Catálogo (API JSON)  */
+/* Catálogo (API JSON) */
 function breedCard(b) {
   const favs = db.get("fav_" + session.email, []), fav = favs.includes(String(b.id));
   return `<div class="col-sm-6 col-lg-4"><article class="card h-100">
@@ -118,13 +126,17 @@ async function loadBreeds() {
     } catch (err) { loadError = "No se pudieron cargar las razas: " + err.message; }
   }
   loading = false;
+  if (breeds.length && localStorage.getItem("dogs") === null) {
+    const f = n => breeds.find(b => b.name.toLowerCase().includes(n.toLowerCase())) || breeds[0];
+    db.set("dogs", DEFAULT_DOGS.map(d => ({ id: crypto.randomUUID(), status: "Disponible", name: d.name, breedId: String(f(d.breed).id), age: d.age, desc: d.desc })));
+  }
   const groups = [...new Set(breeds.map(b => b.breed_group).filter(Boolean))].sort();
   $("#g").innerHTML = '<option value="">Todos los grupos</option>' + groups.map(x => `<option>${esc(x)}</option>`).join("");
   $("#d-breed").innerHTML = breeds.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("");
   if (session) show(current);
 }
 
-/*  CRUD perros en adopción (solo admin escribe)  */
+/*CRUD perros en adopción (solo admin escribe) */
 function drawDogs() {
   const dogs = db.get("dogs", []);
   $("#adopt-title").textContent = isAdmin() ? "Gestionar perros en adopción" : "Perros en adopción";
@@ -152,7 +164,7 @@ $("#dog-form").addEventListener("submit", e => {
 });
 function resetDogForm() { $("#dog-form").reset(); $("#d-id").value = ""; $("#df-title").textContent = "Nuevo perro"; }
 
-/*  Encuesta */
+/* Encuesta*/
 const avgW = b => { const m = (b.weight?.metric || "").match(/\d+/g); return m ? m.reduce((a, x) => a + +x, 0) / m.length : 15; };
 const energy = b => {
   const t = (b.temperament || "").toLowerCase(); let e = 0;
@@ -192,7 +204,7 @@ function drawReq() {
       <td>${r.status === "Pendiente" ? `<button class="btn btn-sm btn-success" data-act="approve" data-id="${r.id}">Aprobar</button> <button class="btn btn-sm btn-outline-danger" data-act="reject" data-id="${r.id}">Rechazar</button>` : ""}</td></tr>`).join("") || "<tr><td colspan=5>Sin solicitudes</td></tr>") + "</tbody>";
 }
 
-/*  Usuarios (admin) */
+/* Usuarios (admin) */
 function drawUsers() {
   $("#t-users").innerHTML = "<thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th></th></tr></thead><tbody>" +
     db.get("users", []).map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td>
@@ -201,13 +213,13 @@ function drawUsers() {
       <td>${u.email === session.email ? "" : `<button class="btn btn-sm btn-outline-danger" data-act="del-user" data-id="${esc(u.email)}">Eliminar</button>`}</td></tr>`).join("") + "</tbody>";
 }
 
-/* Delegación de eventos */
+/*Delegación de eventos */
 document.addEventListener("click", e => {
   const nav = e.target.closest("[data-view]");
   if (nav) { e.preventDefault(); return show(nav.dataset.view); }
   const el = e.target.closest("[data-act]"); if (!el || !session) return;
   const { act, id } = el.dataset, dogs = db.get("dogs", []), reqs = db.get("requests", []);
-  const adminOnly = ["edit-dog", "del-dog", "approve", "reject", "del-user"];
+  const adminOnly = ["export-dogs", "edit-dog", "del-dog", "approve", "reject", "del-user"];
   if (adminOnly.includes(act) && !isAdmin()) return; // seguridad en frontend
   if (act === "fav") {
     const k = "fav_" + session.email, f = db.get(k, []), n = f.includes(id) ? f.filter(x => x !== id) : [...f, id];
@@ -220,6 +232,9 @@ document.addEventListener("click", e => {
     const d = dogs.find(x => x.id === id);
     $("#d-id").value = d.id; $("#d-name").value = d.name; $("#d-breed").value = d.breedId; $("#d-age").value = d.age; $("#d-desc").value = d.desc;
     $("#df-title").textContent = "Editar perro"; $("#d-name").focus();
+  } else if (act === "export-dogs") {
+    const out = JSON.stringify(dogs.map(d => ({ name: d.name, breed: breedById(d.breedId)?.name || "", age: +d.age, desc: d.desc })), null, 2);
+    navigator.clipboard?.writeText(out).then(() => msg("JSON copiado. Pégalo en DEFAULT_DOGS de app.js"), () => prompt("Copia este JSON:", out));
   } else if (act === "cancel-dog") resetDogForm();
   else if (act === "del-dog") { if (confirm("¿Eliminar este perro?")) { db.set("dogs", dogs.filter(d => d.id !== id)); drawDogs(); } }
   else if (act === "approve" || act === "reject") {
@@ -237,7 +252,7 @@ document.addEventListener("change", e => {
   }
 });
 
-/* Inicio  */
+/* Inicio */
 (async () => {
   const users = db.get("users", []);
   for (const d of [
