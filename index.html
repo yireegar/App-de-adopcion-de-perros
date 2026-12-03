@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatitasHogar · Adopta un perro</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body{background:#fff8f0}
+    .brand{color:#ff8a3d!important;font-weight:700}
+    .dog-img{height:200px;object-fit:cover;background:#eee}
+    .card{border:0;box-shadow:0 2px 10px rgba(0,0,0,.08);border-radius:14px;overflow:hidden}
+    .btn-primary{background:#ff8a3d;border-color:#ff8a3d}
+    .btn-primary:hover,.btn-primary:focus{background:#e9742a;border-color:#e9742a}
+    .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;z-index:9;background:#fff;padding:8px}
+    @media print{nav,#msg,.no-print{display:none!important}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark" aria-label="Principal">
+  <div class="container">
+    <a class="navbar-brand brand" href="#">🐾 PatitasHogar</a>
+    <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Abrir menú"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto" id="menu"></ul>
+      <span class="navbar-text me-3" id="who"></span>
+      <button class="btn btn-outline-light btn-sm d-none" id="logout">Cerrar sesión</button>
+    </div>
+  </div>
+</nav>
+
+<main class="container my-4" id="main" tabindex="-1">
+  <div id="msg" role="status" aria-live="polite"></div>
+
+  <!-- AUTH -->
+  <section id="v-auth" class="view d-none">
+    <div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+      <div class="card p-4">
+        <h1 class="h3 text-center">Encuentra a tu mejor amigo</h1>
+        <ul class="nav nav-pills nav-fill my-3" role="tablist">
+          <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#t-login" type="button">Iniciar sesión</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#t-reg" type="button">Registrarme</button></li>
+        </ul>
+        <div class="tab-content">
+          <form class="tab-pane fade show active" id="t-login">
+            <label class="form-label" for="le">Correo</label><input class="form-control mb-2" id="le" type="email" required autocomplete="username">
+            <label class="form-label" for="lp">Contraseña</label><input class="form-control mb-3" id="lp" type="password" required autocomplete="current-password">
+            <button class="btn btn-primary w-100">Entrar</button>
+            <p class="small text-muted mt-2 mb-0">Admin: admin@perros.com / Admin123<br>Usuario: usuario@perros.com / Usuario123</p>
+          </form>
+          <form class="tab-pane fade" id="t-reg">
+            <label class="form-label" for="rn">Nombre</label><input class="form-control mb-2" id="rn" required>
+            <label class="form-label" for="re">Correo</label><input class="form-control mb-2" id="re" type="email" required>
+            <label class="form-label" for="rp">Contraseña (mín. 6)</label><input class="form-control mb-3" id="rp" type="password" minlength="6" required autocomplete="new-password">
+            <button class="btn btn-primary w-100">Crear cuenta</button>
+          </form>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- CATÁLOGO -->
+  <section id="v-catalog" class="view d-none">
+    <h1 class="h3">Catálogo de razas</h1>
+    <div class="row g-2 mb-3">
+      <div class="col-md-8"><label class="visually-hidden" for="q">Buscar</label><input id="q" class="form-control" type="search" placeholder="Buscar raza o temperamento…"></div>
+      <div class="col-md-4"><label class="visually-hidden" for="g">Grupo</label><select id="g" class="form-select"><option value="">Todos los grupos</option></select></div>
+    </div>
+    <div class="row g-3" id="catalog"></div>
+  </section>
+
+  <!-- ADOPCIÓN -->
+  <section id="v-adopt" class="view d-none">
+    <h1 class="h3" id="adopt-title">Perros en adopción</h1>
+    <form id="dog-form" class="card p-3 mb-4 d-none">
+      <h2 class="h5" id="df-title">Nuevo perro</h2>
+      <input type="hidden" id="d-id">
+      <div class="row g-2">
+        <div class="col-md-3"><label class="form-label" for="d-name">Nombre</label><input id="d-name" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label" for="d-breed">Raza</label><select id="d-breed" class="form-select" required></select></div>
+        <div class="col-md-2"><label class="form-label" for="d-age">Edad (años)</label><input id="d-age" type="number" min="0" max="25" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label" for="d-desc">Descripción</label><input id="d-desc" class="form-control" maxlength="140"></div>
+      </div>
+      <div class="mt-3"><button class="btn btn-primary">Guardar</button> <button type="button" class="btn btn-secondary" data-act="cancel-dog">Cancelar</button></div>
+    </form>
+    <div class="row g-3" id="dogs"></div>
+  </section>
+
+  <!-- ENCUESTA -->
+  <section id="v-survey" class="view d-none">
+    <h1 class="h3">¿Qué raza va contigo?</h1>
+    <form id="survey" class="card p-3 mb-4">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="s1">¿Dónde vives?</label><select id="s1" class="form-select"><option value="1">Departamento pequeño</option><option value="2" selected>Casa mediana</option><option value="3">Casa con patio grande</option></select></div>
+        <div class="col-md-6"><label class="form-label" for="s2">¿Qué tan activo eres?</label><select id="s2" class="form-select"><option value="0">Tranquilo (paseos cortos)</option><option value="1" selected>Moderado</option><option value="2">Muy activo (correr, senderismo)</option></select></div>
+        <div class="col-md-6"><label class="form-label" for="s3">¿Hay niños en casa?</label><select id="s3" class="form-select"><option value="1">Sí</option><option value="0" selected>No</option></select></div>
+        <div class="col-md-6"><label class="form-label" for="s4">¿Has tenido perro antes?</label><select id="s4" class="form-select"><option value="0">Sí</option><option value="1" selected>Es mi primera vez</option></select></div>
+      </div>
+      <button class="btn btn-primary mt-3 align-self-start">Ver mis razas ideales</button>
+    </form>
+    <div class="row g-3" id="survey-res"></div>
+  </section>
+
+  <!-- MIS SOLICITUDES -->
+  <section id="v-mine" class="view d-none">
+    <h1 class="h3">Mis solicitudes de adopción</h1>
+    <div class="table-responsive"><table class="table bg-white" id="t-mine"></table></div>
+    <button class="btn btn-outline-dark no-print" onclick="window.print()">Imprimir comprobante</button>
+  </section>
+
+  <!-- ADMIN: USUARIOS -->
+  <section id="v-users" class="view d-none">
+    <h1 class="h3">Usuarios</h1>
+    <div class="table-responsive"><table class="table bg-white" id="t-users"></table></div>
+  </section>
+
+  <!-- ADMIN: SOLICITUDES -->
+  <section id="v-requests" class="view d-none">
+    <h1 class="h3">Solicitudes recibidas</h1>
+    <div class="table-responsive"><table class="table bg-white" id="t-req"></table></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
